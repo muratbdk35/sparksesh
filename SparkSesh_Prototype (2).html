@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SparkSesh · Interactive Prototype · v1.0</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #F4EFE6; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function SparkSeshPrototype() {
+      const [screen, setScreen] = useState(0);
+      const [selectedSubjects, setSelectedSubjects] = useState(['Calculus II', 'Org Chem', 'TOEFL', 'Statistics']);
+      const [activeTab, setActiveTab] = useState('Live');
+      const [duration, setDuration] = useState('50m');
+      const [groupSize, setGroupSize] = useState(4);
+      const [timer, setTimer] = useState(23 * 60 + 14);
+      const [matchingDots, setMatchingDots] = useState(0);
+      const [rating, setRating] = useState(4);
+      const [goalText, setGoalText] = useState('Finish Ch.7 problem set');
+      const [whichTab, setWhichTab] = useState('Whiteboard');
+      const [darkMode, setDarkMode] = useState(false);
+
+      useEffect(() => {
+        if (screen !== 5) return;
+        const id = setInterval(() => {
+          setTimer(t => Math.max(0, t - 1));
+        }, 1000);
+        return () => clearInterval(id);
+      }, [screen]);
+
+      useEffect(() => {
+        if (screen !== 4) return;
+        const id = setInterval(() => {
+          setMatchingDots(d => (d + 1) % 4);
+        }, 500);
+        return () => clearInterval(id);
+      }, [screen]);
+
+      useEffect(() => {
+        if (screen !== 4) return;
+        const id = setTimeout(() => setScreen(5), 3500);
+        return () => clearTimeout(id);
+      }, [screen]);
+
+
+      // Dark mode color palette
+      const DM = {
+        screenBg:  darkMode ? '#0D0D12' : '#FBF7EF',
+        screenBg2: darkMode ? '#1A1A22' : '#FBF7EF',
+        cardBg:    darkMode ? '#17171F' : '#FFFFFF',
+        cardBg2:   darkMode ? '#1E1E28' : '#FBF7EF',
+        creamBg:   darkMode ? '#1A1A22' : '#EDE7DA',
+        border:    darkMode ? '#252530' : '#E5DFD3',
+        text:      darkMode ? '#F4EFE6' : '#1A1A1A',
+        muted:     darkMode ? '#8A8275' : '#8A8275',
+        subMuted:  darkMode ? '#555560' : '#5A554C',
+        appBg:     darkMode ? '#0D0D12' : '#F4EFE6',
+        dotGrid:   darkMode ? '#1C1C24' : '#E5DFD3',
+      };
+
+      const formatTime = (s) => {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      };
+
+      const screens = [
+        { num: 1, title: 'Welcome', sub: 'the front door' },
+        { num: 2, title: 'Pick subjects', sub: 'what are you studying' },
+        { num: 3, title: 'Tonight feed', sub: 'live & upcoming seshs' },
+        { num: 4, title: 'Create a Sesh', sub: 'post your own session' },
+        { num: 5, title: 'Matching', sub: 'find your squad in 30s' },
+        { num: 6, title: 'Live Room', sub: 'synced focus, together' },
+        { num: 7, title: 'Recap', sub: 'what just happened' },
+        { num: 8, title: 'Profile', sub: 'your streak & history' },
+      ];
+
+      const toggleSubject = (subj) => {
+        setSelectedSubjects(prev =>
+          prev.includes(subj)
+            ? prev.filter(s => s !== subj)
+            : prev.length < 5 ? [...prev, subj] : prev
+        );
+      };
+
+      const subjects = [
+        'Calculus II', 'Org Chem', 'Linear Algebra', 'TOEFL',
+        'Physics I', 'Microecon', 'Data Structures', 'Statistics', 'History 101'
+      ];
+
+      const phoneStyle = {
+        width: 280,
+        height: 580,
+        borderRadius: 38,
+        background: '#1A1A1A',
+        padding: 6,
+        boxShadow: '0 30px 60px -20px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,0,0,0.05)',
+        position: 'relative',
+      };
+
+      const screenStyle = (dark = false) => ({
+        width: '100%',
+        height: '100%',
+        borderRadius: 32,
+        background: dark ? '#0D0D12' : DM.screenBg,
+        overflow: 'hidden',
+        position: 'relative',
+        color: dark ? '#F4EFE6' : DM.text,
+      });
+
+      const StatusBar = ({ dark }) => (
+        <div style={{
+          display: 'flex', justifyContent: 'space-between',
+          padding: '14px 24px 6px', fontSize: 11,
+          fontFamily: 'IBM Plex Mono, monospace', fontWeight: 700,
+          color: dark ? '#F4EFE6' : '#1A1A1A',
+        }}>
+          <span>9:41</span>
+          <span>●●● ⌬ 87%</span>
+        </div>
+      );
+
+      const Notch = () => (
+        <div style={{
+          position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)',
+          width: 90, height: 26, borderRadius: 14, background: '#1A1A1A', zIndex: 10,
+        }} />
+      );
+
+      return (
+        <div style={{
+          minHeight: '100vh',
+          background: DM.appBg,
+          backgroundImage: `radial-gradient(circle, ${DM.dotGrid} 1px, transparent 1px)`,
+          backgroundSize: '14px 14px',
+          padding: '32px 16px',
+          fontFamily: 'Instrument Sans, sans-serif',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+        }}>
+          <style>{`
+            @keyframes pulse-ring {
+              0%, 100% { transform: scale(1); opacity: 0.7; }
+              50% { transform: scale(1.08); opacity: 1; }
+            }
+            @keyframes orbit {
+              from { transform: rotate(0deg); }
+              to { transform: rotate(360deg); }
+            }
+            @keyframes ping-dot {
+              0%, 100% { opacity: 0.3; }
+              50% { opacity: 1; }
+            }
+            @keyframes screen-in {
+              from { opacity: 0; transform: translateY(8px); }
+              to { opacity: 1; transform: translateY(0); }
+            }
+            .screen-content { animation: screen-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+            .tap-target { transition: transform 120ms ease, opacity 120ms ease; cursor: pointer; }
+            .tap-target:active { transform: scale(0.96); opacity: 0.85; }
+            button { font-family: inherit; }
+            input { font-family: inherit; }
+          `}</style>
+
+          {/* Top bar */}
+          <div style={{
+            width: '100%', maxWidth: 1200, marginBottom: 24,
+            display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+            borderBottom: '1px solid #1A1A1A', paddingBottom: 16,
+          }}>
+            <div>
+              <div style={{
+                fontSize: 11, fontFamily: 'IBM Plex Mono, monospace',
+                color: DM.subMuted, letterSpacing: '0.05em', marginBottom: 6,
+              }}>
+                SPARKSESH / INTERACTIVE PROTOTYPE / v1.0
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+                <h1 style={{
+                  fontSize: 32, fontWeight: 700, margin: 0,
+                  fontFamily: 'Instrument Sans, sans-serif',
+                  letterSpacing: '-0.02em',
+                }}>
+                  Tap, drag, hold.
+                </h1>
+                <span style={{
+                  fontFamily: 'Instrument Serif, serif',
+                  fontStyle: 'italic',
+                  color: '#8A8275',
+                  fontSize: 16,
+                }}>
+                  the social study app, made clickable
+                </span>
+              </div>
+            </div>
+            <div style={{
+              fontSize: 11, fontFamily: 'IBM Plex Mono, monospace',
+              color: DM.subMuted, textAlign: 'right',
+            }}>
+              SCREEN {String(screen + 1).padStart(2, '0')} / 08
+              <div style={{ color: '#8A8275', marginTop: 4 }}>iOS · hi-fi · clickable</div>
+              <button
+                onClick={() => setDarkMode(d => !d)}
+                style={{
+                  marginTop: 10,
+                  padding: '7px 16px',
+                  borderRadius: 999,
+                  background: darkMode ? '#FF5B22' : '#1A1A1A',
+                  color: '#F4EFE6',
+                  border: 'none',
+                  fontSize: 11,
+                  fontFamily: 'IBM Plex Mono, monospace',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  letterSpacing: '0.05em',
+                  transition: 'background 0.25s ease',
+                }}
+              >
+                {darkMode ? '☀ LIGHT MODE' : '☾ DARK MODE'}
+              </button>
+            </div>
+          </div>
+
+          {/* Phone + side panel */}
+          <div style={{
+            display: 'flex', gap: 48, alignItems: 'flex-start',
+            flexWrap: 'wrap', justifyContent: 'center',
+          }}>
+            {/* Phone */}
+            <div>
+              <div style={{
+                textAlign: 'center', marginBottom: 16,
+                fontFamily: 'IBM Plex Mono, monospace',
+                fontSize: 11, color: DM.text, fontWeight: 700,
+              }}>
+                {String(screens[screen].num).padStart(2, '0')} / 08
+              </div>
+              <div style={{
+                textAlign: 'center', marginBottom: 4,
+                fontSize: 18, fontWeight: 700,
+              }}>
+                {screens[screen].title}
+              </div>
+              <div style={{
+                textAlign: 'center', marginBottom: 20,
+                fontSize: 13, color: '#8A8275',
+                fontStyle: 'italic', fontFamily: 'Instrument Serif, serif',
+              }}>
+                {screens[screen].sub}
+              </div>
+
+              <div style={phoneStyle}>
+                <div style={screenStyle(screen === 4)}>
+                  <Notch />
+                  <StatusBar dark={screen === 4} />
+                  <div className="screen-content" style={{ height: 'calc(100% - 32px)', position: 'relative' }} key={screen}>
+
+                    {/* SCREEN 1: WELCOME */}
+                    {screen === 0 && (
+                      <div style={{ padding: '24px 24px 0', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ marginTop: 28 }}>
+                          <div style={{ fontSize: 48, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em' }}>Spark</div>
+                          <div style={{
+                            fontSize: 48, fontWeight: 700, lineHeight: 1, color: '#FF5B22',
+                            letterSpacing: '-0.03em', display: 'inline-block',
+                            borderBottom: '3px solid #FF5B22', paddingBottom: 2,
+                          }}>Sesh.</div>
+                        </div>
+                        <div style={{ marginTop: 28, fontFamily: 'Instrument Serif, serif', fontSize: 22, lineHeight: 1.15 }}>
+                          Studying alone<br/>
+                          is a bug.<br/>
+                          <span style={{ fontStyle: 'italic', color: '#FF5B22' }}>Not a feature.</span>
+                        </div>
+                        <div style={{
+                          marginTop: 18, fontFamily: 'Instrument Serif, serif',
+                          fontStyle: 'italic', fontSize: 13.5, color: DM.subMuted, lineHeight: 1.4,
+                        }}>
+                          Find people who want to lock in tonight — same goal, same room.
+                        </div>
+                        <div style={{ marginTop: 'auto', marginBottom: 24 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+                            <div style={{ display: 'flex' }}>
+                              {['#FF5B22', '#2D4FFF', '#7A8A6A'].map((c, i) => (
+                                <div key={i} style={{
+                                  width: 22, height: 22, borderRadius: '50%', background: c,
+                                  border: '2.5px solid #FBF7EF', marginLeft: i ? -8 : 0,
+                                }} />
+                              ))}
+                            </div>
+                            <div>
+                              <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, fontWeight: 700, color: '#8A8275' }}>+ 12,400</div>
+                              <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 12, color: '#8A8275' }}>studying tonight</div>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setScreen(1)}
+                            className="tap-target"
+                            style={{
+                              width: '100%', padding: '14px', borderRadius: 999,
+                              background: '#1A1A1A', color: '#F4EFE6', border: 'none',
+                              fontWeight: 700, fontSize: 15, cursor: 'pointer',
+                            }}
+                          >
+                            Get started
+                          </button>
+                          <div style={{
+                            textAlign: 'center', marginTop: 12,
+                            fontFamily: 'IBM Plex Mono, monospace', fontSize: 10,
+                            color: '#8A8275',
+                          }}>
+                            I already have an account
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* SCREEN 2: PICK SUBJECTS */}
+                    {screen === 1 && (
+                      <div style={{ padding: '12px 20px 0', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <button onClick={() => setScreen(0)} className="tap-target" style={{
+                            background: 'none', border: 'none', fontSize: 18, fontWeight: 700, cursor: 'pointer', color: DM.text,
+                          }}>‹</button>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            {[0,1,2,3].map(i => (
+                              <div key={i} style={{
+                                width: 6, height: 6, borderRadius: '50%',
+                                background: i < 2 ? '#1A1A1A' : '#E5DFD3',
+                              }} />
+                            ))}
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 12, fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                          STEP 02 / 04
+                        </div>
+                        <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+                          What are you<br/>studying?
+                        </div>
+                        <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 13, color: '#8A8275', marginTop: 6 }}>
+                          Pick up to 5 — you can change later.
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
+                          {subjects.map(s => {
+                            const sel = selectedSubjects.includes(s);
+                            return (
+                              <button
+                                key={s}
+                                onClick={() => toggleSubject(s)}
+                                className="tap-target"
+                                style={{
+                                  padding: '7px 14px', borderRadius: 999,
+                                  background: sel ? '#FF5B22' : DM.cardBg,
+                                  color: sel ? '#F4EFE6' : DM.text,
+                                  border: sel ? 'none' : `1px solid ${DM.border}`,
+                                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                                }}
+                              >
+                                {s}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div style={{
+                          marginTop: 16, fontFamily: 'IBM Plex Mono, monospace',
+                          fontSize: 11, fontWeight: 700, color: '#FF5B22',
+                        }}>
+                          ● {selectedSubjects.length} SELECTED
+                        </div>
+                        <div style={{ marginTop: 'auto', marginBottom: 24 }}>
+                          <button
+                            onClick={() => setScreen(2)}
+                            disabled={selectedSubjects.length === 0}
+                            className="tap-target"
+                            style={{
+                              width: '100%', padding: '14px', borderRadius: 999,
+                              background: '#1A1A1A', color: '#F4EFE6', border: 'none',
+                              fontWeight: 700, fontSize: 15, cursor: 'pointer',
+                              opacity: selectedSubjects.length === 0 ? 0.4 : 1,
+                            }}
+                          >
+                            Continue
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* SCREEN 3: TONIGHT FEED */}
+                    {screen === 2 && (
+                      <div style={{ padding: '12px 20px 0', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                          <div>
+                            <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em' }}>Tonight</div>
+                            <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 13, color: '#8A8275' }}>
+                              3 seshs live now · Tue 21:14
+                            </div>
+                          </div>
+                          <div style={{
+                            width: 36, height: 36, borderRadius: '50%', background: '#7A8A6A',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: '#F4EFE6', fontWeight: 700, fontSize: 14,
+                          }}>D</div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                          {['Live', 'Soon', 'Open'].map(t => (
+                            <button
+                              key={t}
+                              onClick={() => setActiveTab(t)}
+                              className="tap-target"
+                              style={{
+                                padding: '6px 14px', borderRadius: 999,
+                                background: activeTab === t ? '#1A1A1A' : '#FBF7EF',
+                                color: activeTab === t ? '#F4EFE6' : '#8A8275',
+                                border: activeTab === t ? 'none' : '1px solid #E5DFD3',
+                                fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                              }}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                        {/* LIVE card */}
+                        <div
+                          onClick={() => setScreen(5)}
+                          className="tap-target"
+                          style={{
+                            marginTop: 16, padding: 14, borderRadius: 14,
+                            background: '#FF5B22', color: '#F4EFE6',
+                            position: 'relative',
+                          }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, letterSpacing: '0.05em' }}>
+                            ● LIVE · 4 IN ROOM
+                          </div>
+                          <div style={{ fontSize: 17, fontWeight: 700, marginTop: 4 }}>Calculus II — Ch.7</div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 12, marginTop: 2 }}>
+                            Synced timer · ends 22:30
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+                            <div style={{ display: 'flex' }}>
+                              {[0,1,2,3].map(i => (
+                                <div key={i} style={{
+                                  width: 16, height: 16, borderRadius: '50%',
+                                  border: '2px solid #FF5B22', background: '#F4EFE6',
+                                  marginLeft: i ? -5 : 0,
+                                }} />
+                              ))}
+                            </div>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 12, fontWeight: 700 }}>
+                              join →
+                            </div>
+                          </div>
+                        </div>
+                        {/* Card 2 */}
+                        <div className="tap-target" style={{
+                          marginTop: 10, padding: 14, borderRadius: 14,
+                          background: DM.cardBg, border: `1px solid ${DM.border}`,
+                        }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#2D4FFF' }}>
+                            STARTS IN 12m
+                          </div>
+                          <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4 }}>Org Chem — Lab Prep</div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 12, color: DM.subMuted, marginTop: 2 }}>
+                            2/4 spots · seda, kerem
+                          </div>
+                        </div>
+                        {/* Card 3 */}
+                        <div className="tap-target" style={{
+                          marginTop: 10, padding: 14, borderRadius: 14,
+                          background: DM.cardBg, border: `1px solid ${DM.border}`,
+                        }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275' }}>
+                            STARTS 21:00
+                          </div>
+                          <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4 }}>TOEFL Reading</div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 12, color: DM.subMuted, marginTop: 2 }}>
+                            1/3 · open to all
+                          </div>
+                        </div>
+                        {/* Floating CTA */}
+                        <button
+                          onClick={() => setScreen(3)}
+                          className="tap-target"
+                          style={{
+                            position: 'absolute', bottom: 24, left: 40, right: 40,
+                            padding: '12px', borderRadius: 999,
+                            background: '#1A1A1A', color: '#F4EFE6', border: 'none',
+                            fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                            boxShadow: '0 8px 20px -4px rgba(0,0,0,0.25)',
+                          }}
+                        >
+                          + Start a Sesh
+                        </button>
+                      </div>
+                    )}
+
+                    {/* SCREEN 4: CREATE A SESH */}
+                    {screen === 3 && (
+                      <div style={{ padding: '12px 20px 0', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative' }}>
+                          <button onClick={() => setScreen(2)} className="tap-target" style={{
+                            background: 'none', border: 'none', fontSize: 16, fontWeight: 700, cursor: 'pointer',
+                          }}>✕</button>
+                          <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 16, fontWeight: 700 }}>New Sesh</div>
+                          <div style={{ width: 16 }} />
+                        </div>
+                        <div style={{ marginTop: 20 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            SUBJECT
+                          </div>
+                          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                            <div style={{
+                              padding: '8px 16px', borderRadius: 999,
+                              background: '#1A1A1A', color: '#F4EFE6',
+                              fontSize: 13, fontWeight: 600,
+                            }}>Calculus II</div>
+                            <button className="tap-target" style={{
+                              padding: '8px 12px', borderRadius: 999,
+                              background: DM.cardBg, border: `1px solid ${DM.border}`,
+                              color: '#8A8275', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                            }}>+</button>
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 20 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            TONIGHT'S GOAL
+                          </div>
+                          <input
+                            type="text"
+                            value={goalText}
+                            onChange={(e) => setGoalText(e.target.value)}
+                            style={{
+                              width: '100%', marginTop: 8, padding: '10px 12px',
+                              borderRadius: 8, border: `1px solid ${DM.border}`, background: DM.cardBg2,
+                              fontSize: 13, fontFamily: 'Instrument Serif, serif', fontStyle: 'italic',
+                              outline: 'none', color: DM.text, boxSizing: 'border-box',
+                            }}
+                          />
+                        </div>
+                        <div style={{ marginTop: 20 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            DURATION
+                          </div>
+                          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                            {['25m', '50m', '90m', '2h'].map(d => (
+                              <button
+                                key={d}
+                                onClick={() => setDuration(d)}
+                                className="tap-target"
+                                style={{
+                                  flex: 1, padding: '10px 0', borderRadius: 6,
+                                  background: duration === d ? '#1A1A1A' : '#FBF7EF',
+                                  color: duration === d ? '#F4EFE6' : '#3D3D3D',
+                                  border: duration === d ? 'none' : '1px solid #E5DFD3',
+                                  fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                                }}
+                              >
+                                {d}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 20 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            GROUP SIZE
+                          </div>
+                          <input
+                            type="range"
+                            min="1"
+                            max="8"
+                            value={groupSize}
+                            onChange={(e) => setGroupSize(parseInt(e.target.value))}
+                            style={{
+                              width: '100%', marginTop: 14, accentColor: '#FF5B22',
+                              cursor: 'pointer',
+                            }}
+                          />
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: darkMode ? '#444455' : '#8A8275', marginTop: 4 }}>
+                            <span>1</span>
+                            <span style={{ color: '#FF5B22', fontWeight: 700 }}>{groupSize} {groupSize === 1 ? 'person' : 'people'}</span>
+                            <span>8</span>
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 'auto', marginBottom: 24 }}>
+                          <button
+                            onClick={() => setScreen(4)}
+                            className="tap-target"
+                            style={{
+                              width: '100%', padding: '14px', borderRadius: 999,
+                              background: '#FF5B22', color: '#F4EFE6', border: 'none',
+                              fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                            }}
+                          >
+                            Post & find people →
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* SCREEN 5: MATCHING (dark) */}
+                    {screen === 4 && (
+                      <div style={{ padding: '24px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
+                        <div style={{
+                          fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, fontWeight: 700,
+                          color: '#8A8275', letterSpacing: '0.1em', marginTop: 18,
+                        }}>
+                          FINDING YOUR ROOM{['', '.', '..', '...'][matchingDots]}
+                        </div>
+                        <div style={{
+                          flex: 1, width: '100%', display: 'flex',
+                          alignItems: 'center', justifyContent: 'center', position: 'relative',
+                        }}>
+                          {[80, 130, 180, 220].map((size, i) => (
+                            <div
+                              key={i}
+                              style={{
+                                position: 'absolute',
+                                width: size, height: size, borderRadius: '50%',
+                                border: `1px solid ${i === 3 ? '#2D4FFF' : '#FF5B22'}`,
+                                opacity: 0.4,
+                                animation: `pulse-ring 2s ease-in-out ${i * 0.25}s infinite`,
+                              }}
+                            />
+                          ))}
+                          <div style={{
+                            width: 56, height: 56, borderRadius: '50%', background: '#FF5B22',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: '#F4EFE6', fontWeight: 700, fontSize: 22, zIndex: 5,
+                          }}>D</div>
+                          {[
+                            { x: -65, y: -45, letter: 'S', color: '#7A8A6A' },
+                            { x: 70, y: -30, letter: 'K', color: '#2D4FFF' },
+                            { x: -55, y: 65, letter: 'M', color: '#FF5B22' },
+                            { x: 60, y: 55, letter: 'A', color: '#7A8A6A' },
+                          ].map((m, i) => (
+                            <div
+                              key={i}
+                              style={{
+                                position: 'absolute',
+                                transform: `translate(${m.x}px, ${m.y}px)`,
+                                width: 32, height: 32, borderRadius: '50%', background: m.color,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#F4EFE6', fontWeight: 700, fontSize: 13,
+                                animation: `ping-dot 1.4s ease-in-out ${i * 0.3}s infinite`,
+                              }}
+                            >{m.letter}</div>
+                          ))}
+                        </div>
+                        <div style={{ textAlign: 'center', marginBottom: 18 }}>
+                          <div style={{ fontSize: 18, fontWeight: 700 }}>Calculus II</div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 13, color: '#8A8275', marginTop: 2 }}>
+                            50-minute sesh · {groupSize} people
+                          </div>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#FF5B22', marginTop: 10, letterSpacing: '0.05em' }}>
+                            ● 3 MATCHES FOUND
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setScreen(2)}
+                          className="tap-target"
+                          style={{
+                            width: '100%', padding: '12px', borderRadius: 999,
+                            background: 'transparent', color: '#F4EFE6',
+                            border: '1px solid #8A8275',
+                            fontWeight: 600, fontSize: 13, cursor: 'pointer',
+                            marginBottom: 24,
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+
+                    {/* SCREEN 6: LIVE ROOM */}
+                    {screen === 5 && (
+                      <div style={{ padding: '12px 20px 0', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#FF5B22' }}>● LIVE</span>
+                            <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275', marginLeft: 6 }}>· CALCULUS II</span>
+                          </div>
+                          <button onClick={() => setScreen(6)} className="tap-target" style={{
+                            background: 'none', border: 'none', fontFamily: 'IBM Plex Mono, monospace',
+                            fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                          }}>✕ leave</button>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24, position: 'relative' }}>
+                          <svg width="180" height="180" viewBox="0 0 180 180">
+                            <circle cx="90" cy="90" r="78" fill="none" stroke="#E5DFD3" strokeWidth="6" />
+                            <circle
+                              cx="90" cy="90" r="78" fill="none"
+                              stroke="#FF5B22" strokeWidth="6"
+                              strokeDasharray={`${2 * Math.PI * 78}`}
+                              strokeDashoffset={`${2 * Math.PI * 78 * (1 - timer / (50 * 60))}`}
+                              strokeLinecap="round"
+                              transform="rotate(-90 90 90)"
+                            />
+                          </svg>
+                          <div style={{
+                            position: 'absolute', top: '50%', left: '50%',
+                            transform: 'translate(-50%, -50%)', textAlign: 'center',
+                          }}>
+                            <div style={{ fontSize: 36, fontWeight: 700, letterSpacing: '-0.02em' }}>{formatTime(timer)}</div>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, color: '#8A8275', marginTop: 2 }}>
+                              FOCUS BLOCK 02 / 02
+                            </div>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, color: '#7A8A6A', marginTop: 4, fontWeight: 700 }}>
+                              ● ALL 4 IN SYNC
+                            </div>
+                          </div>
+                        </div>
+                        <div style={{
+                          marginTop: 20, padding: 12, borderRadius: 10,
+                          background: DM.creamBg,
+                        }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            TONIGHT'S GOAL
+                          </div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 13, marginTop: 2 }}>
+                            {goalText}
+                          </div>
+                          <div style={{ borderTop: `1px solid ${DM.border}`, marginTop: 8, paddingTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275', marginRight: 4 }}>IN ROOM</span>
+                              {[
+                                { l: 'D', c: '#FF5B22' },
+                                { l: 'S', c: '#7A8A6A' },
+                                { l: 'K', c: '#2D4FFF' },
+                                { l: 'M', c: '#FF5B22' },
+                              ].map((m, i) => (
+                                <div key={i} style={{
+                                  width: 22, height: 22, borderRadius: '50%', background: m.c,
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  color: '#F4EFE6', fontWeight: 700, fontSize: 10,
+                                }}>{m.l}</div>
+                              ))}
+                            </div>
+                            <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#7A8A6A' }}>
+                              ● SYNC
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                          {['Whiteboard', 'Chat (3)'].map(t => (
+                            <button
+                              key={t}
+                              onClick={() => setWhichTab(t)}
+                              className="tap-target"
+                              style={{
+                                flex: 1, padding: '8px', borderRadius: 8,
+                                background: DM.cardBg2,
+                                color: whichTab === t ? '#1A1A1A' : '#8A8275',
+                                border: whichTab === t ? '1.5px solid #1A1A1A' : '1px solid #E5DFD3',
+                                fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                              }}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          onClick={() => setScreen(6)}
+                          className="tap-target"
+                          style={{
+                            marginTop: 'auto', marginBottom: 20,
+                            padding: '10px', borderRadius: 999,
+                            background: DM.cardBg2, border: '1px solid #1A1A1A',
+                            fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                          }}
+                        >
+                          Vote: take a break
+                        </button>
+                      </div>
+                    )}
+
+                    {/* SCREEN 7: RECAP */}
+                    {screen === 6 && (
+                      <div style={{ padding: '12px 20px 0', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ marginTop: 16 }}>
+                          <div style={{ fontSize: 38, fontWeight: 700, color: '#FF5B22', letterSpacing: '-0.03em', lineHeight: 1 }}>
+                            Done.
+                          </div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 14, marginTop: 8 }}>
+                            50 minutes, 4 people, 1 chapter.
+                          </div>
+                        </div>
+                        <div style={{
+                          marginTop: 18, padding: 16, borderRadius: 12,
+                          background: '#1A1A1A', color: '#F4EFE6',
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end',
+                        }}>
+                          <div>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                              TOTAL FOCUS
+                            </div>
+                            <div style={{ fontSize: 32, fontWeight: 700, color: '#FF5B22', letterSpacing: '-0.02em', marginTop: 2 }}>50:00</div>
+                          </div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 12, color: '#8A8275' }}>
+                            + 25m streak
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                          <div style={{ flex: 1, padding: 12, borderRadius: 12, background: DM.cardBg, border: `1px solid ${DM.border}` }}>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275' }}>BREAKS</div>
+                            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>2</div>
+                            <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 11, color: DM.subMuted }}>5 min each</div>
+                          </div>
+                          <div style={{ flex: 1, padding: 12, borderRadius: 12, background: DM.cardBg, border: `1px solid ${DM.border}` }}>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275' }}>SQUAD</div>
+                            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>4</div>
+                            <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 11, color: DM.subMuted }}>all finished</div>
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 16 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            AUTO-NOTES
+                          </div>
+                          <div style={{ marginTop: 6, fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 12, color: DM.subMuted, lineHeight: 1.6 }}>
+                            · Covered: Ch.7 §1–§3, integration<br/>
+                            · Stuck on: trig substitution<br/>
+                            · Next sesh: Thu 21:00, same squad
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 14 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            RATE THE SQUAD
+                          </div>
+                          <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+                            {[1,2,3,4,5].map(i => (
+                              <button
+                                key={i}
+                                onClick={() => setRating(i)}
+                                className="tap-target"
+                                style={{
+                                  width: 22, height: 22, borderRadius: '50%',
+                                  background: i <= rating ? '#FF5B22' : '#E5DFD3',
+                                  border: 'none', cursor: 'pointer', padding: 0,
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setScreen(7)}
+                          className="tap-target"
+                          style={{
+                            marginTop: 'auto', marginBottom: 20,
+                            padding: '12px', borderRadius: 999,
+                            background: '#1A1A1A', color: '#F4EFE6', border: 'none',
+                            fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                          }}
+                        >
+                          Save & continue
+                        </button>
+                      </div>
+                    )}
+
+                    {/* SCREEN 8: PROFILE */}
+                    {screen === 7 && (
+                      <div style={{ padding: '12px 20px 0', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>PROFILE</span>
+                          <button onClick={() => setScreen(0)} className="tap-target" style={{
+                            background: 'none', border: 'none', fontSize: 14, cursor: 'pointer',
+                          }}>⚙</button>
+                        </div>
+                        <div style={{ textAlign: 'center', marginTop: 18 }}>
+                          <div style={{
+                            width: 60, height: 60, borderRadius: '50%', background: '#FF5B22',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: '#F4EFE6', fontWeight: 700, fontSize: 24,
+                            margin: '0 auto',
+                          }}>D</div>
+                          <div style={{ fontSize: 18, fontWeight: 700, marginTop: 10 }}>Doğukan</div>
+                          <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 12, color: '#8A8275' }}>
+                            joined sept '25 · ITU
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 20 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em' }}>
+                            CURRENT STREAK
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 4 }}>
+                            <div style={{ fontSize: 36, fontWeight: 700, color: '#FF5B22', letterSpacing: '-0.02em' }}>12</div>
+                            <div>
+                              <div style={{ fontSize: 13, fontWeight: 700 }}>days in a row</div>
+                              <div style={{ fontFamily: 'Instrument Serif, serif', fontStyle: 'italic', fontSize: 11, color: '#8A8275' }}>personal best: 14</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div style={{ marginTop: 16 }}>
+                          <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275', letterSpacing: '0.05em', marginBottom: 8 }}>
+                            LAST 4 WEEKS
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {[
+                              [1,1,0,1,1,1,0],
+                              [1,1,1,1,0,1,1],
+                              [1,0,1,1,1,1,1],
+                              [1,1,1,1,1,1,1],
+                            ].map((week, ri) => (
+                              <div key={ri} style={{ display: 'flex', gap: 4 }}>
+                                {week.map((v, ci) => {
+                                  const intensity = (ri + 1) / 4;
+                                  const color = !v ? DM.border
+                                    : intensity > 0.85 ? '#FF5B22'
+                                    : intensity > 0.6 ? '#FF8055'
+                                    : intensity > 0.35 ? '#FFA888' : '#FFCFB8';
+                                  return (
+                                    <div key={ci} style={{
+                                      width: 28, height: 18, borderRadius: 4, background: color,
+                                    }} />
+                                  );
+                                })}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div style={{
+                          marginTop: 'auto', marginBottom: 20,
+                          borderTop: `1px solid ${DM.border}`, paddingTop: 12,
+                          display: 'flex', justifyContent: 'space-between',
+                        }}>
+                          <div>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275' }}>TOTAL SESHS</div>
+                            <div style={{ fontSize: 22, fontWeight: 700 }}>47</div>
+                          </div>
+                          <div>
+                            <div style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, fontWeight: 700, color: '#8A8275' }}>FOCUS HOURS</div>
+                            <div style={{ fontSize: 22, fontWeight: 700 }}>31.5</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Side panel — screen navigation */}
+            <div style={{ width: 280, paddingTop: 50 }}>
+              <div style={{
+                fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700,
+                color: '#8A8275', letterSpacing: '0.05em', marginBottom: 12,
+              }}>
+                SCREEN INDEX — JUMP TO ANY
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {screens.map((s, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setScreen(i)}
+                    className="tap-target"
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 12,
+                      padding: '10px 12px', borderRadius: 8,
+                      background: screen === i ? '#1A1A1A' : 'transparent',
+                      color: screen === i ? '#F4EFE6' : '#1A1A1A',
+                      border: screen === i ? 'none' : '1px solid #E5DFD3',
+                      textAlign: 'left', cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    <span style={{
+                      fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, fontWeight: 700,
+                      color: screen === i ? '#FF5B22' : '#8A8275',
+                      minWidth: 28,
+                    }}>{String(s.num).padStart(2, '0')}</span>
+                    <span>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{s.title}</div>
+                      <div style={{
+                        fontFamily: 'Instrument Serif, serif', fontStyle: 'italic',
+                        fontSize: 11, color: '#8A8275',
+                      }}>{s.sub}</div>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+                <button
+                  onClick={() => setScreen(Math.max(0, screen - 1))}
+                  disabled={screen === 0}
+                  className="tap-target"
+                  style={{
+                    flex: 1, padding: '10px', borderRadius: 8,
+                    background: DM.cardBg, border: `1px solid ${DM.border}`,
+                    fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                    opacity: screen === 0 ? 0.4 : 1,
+                  }}
+                >
+                  ← Prev
+                </button>
+                <button
+                  onClick={() => setScreen(Math.min(7, screen + 1))}
+                  disabled={screen === 7}
+                  className="tap-target"
+                  style={{
+                    flex: 1, padding: '10px', borderRadius: 8,
+                    background: '#1A1A1A', color: '#F4EFE6', border: 'none',
+                    fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                    opacity: screen === 7 ? 0.4 : 1,
+                  }}
+                >
+                  Next →
+                </button>
+              </div>
+
+              <div style={{
+                marginTop: 16, padding: 12, borderRadius: 8,
+                background: DM.cardBg, border: `1px solid ${DM.border}`,
+                fontFamily: 'Instrument Serif, serif', fontStyle: 'italic',
+                fontSize: 12, color: DM.subMuted, lineHeight: 1.5,
+              }}>
+                <strong style={{ fontFamily: 'Instrument Sans, sans-serif', fontStyle: 'normal' }}>Try it:</strong> tap pills to add subjects · drag the slider · the timer counts down · matching auto-advances · tap LIVE card to enter the room
+              </div>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div style={{
+            marginTop: 48, paddingTop: 12,
+            borderTop: '1px solid #1A1A1A',
+            width: '100%', maxWidth: 1200,
+            display: 'flex', justifyContent: 'space-between',
+            fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, color: darkMode ? '#444455' : '#8A8275',
+          }}>
+            <span>SparkSesh™ · interactive prototype · iOS, hi-fi · not final</span>
+            <span>BUILT WITH REACT · 04.28.2026</span>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<SparkSeshPrototype />);
+  </script>
+</body>
+</html>
